@@ -10,7 +10,7 @@ namespace G_P2026.Core.Bases
 			{
 				StatusCode = HttpStatusCode.OK,
 				Succeeded = true,
-				Message = message ?? "Deleted Successfully"
+				Message = message ?? "تم الحذف بنجاح"
 			};
 		}
 
@@ -21,7 +21,7 @@ namespace G_P2026.Core.Bases
 				Data = entity,
 				StatusCode = HttpStatusCode.OK,
 				Succeeded = true,
-				Message = "Success",
+				Message = "العملية تمت بنجاح",
 				Meta = meta
 			};
 		}
@@ -32,7 +32,7 @@ namespace G_P2026.Core.Bases
 			{
 				StatusCode = HttpStatusCode.Unauthorized,
 				Succeeded = false,
-				Message = message ?? "Unauthorized"
+				Message = message ?? "غير مصرح لك"
 			};
 		}
 
@@ -42,7 +42,7 @@ namespace G_P2026.Core.Bases
 			{
 				StatusCode = HttpStatusCode.BadRequest,
 				Succeeded = false,
-				Message = message ?? "Bad Request"
+				Message = message ?? "طلب غير صحيح"
 			};
 		}
 
@@ -52,7 +52,7 @@ namespace G_P2026.Core.Bases
 			{
 				StatusCode = HttpStatusCode.UnprocessableEntity,
 				Succeeded = false,
-				Message = message ?? "Unprocessable Entity"
+				Message = message ?? "بيانات غير صالحة"
 			};
 		}
 
@@ -62,7 +62,7 @@ namespace G_P2026.Core.Bases
 			{
 				StatusCode = HttpStatusCode.NotFound,
 				Succeeded = false,
-				Message = message ?? "Not Found"
+				Message = message ?? "غير موجود"
 			};
 		}
 
@@ -73,7 +73,7 @@ namespace G_P2026.Core.Bases
 				Data = entity,
 				StatusCode = HttpStatusCode.Created,
 				Succeeded = true,
-				Message = "Created Successfully",
+				Message = "تم الإنشاء بنجاح",
 				Meta = meta
 			};
 		}

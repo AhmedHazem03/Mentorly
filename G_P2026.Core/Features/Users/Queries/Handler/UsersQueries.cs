@@ -1,4 +1,4 @@
-﻿using G_P2026.Core.Bases;
+using G_P2026.Core.Bases;
 using G_P2026.Core.Features.Users.Queries.Models;
 using G_P2026.Data.DTOs.Auth;
 using G_P2026.Services.Interfaces;
@@ -26,7 +26,7 @@ namespace G_P2026.Core.Features.Users.Queries.Handler
 			var users = await _Users.GetAllUsersAsync();
 			if (users == null || !users.Any())
 			{
-				return NotFound<List<UsersDTO>>("No users found.");
+				return NotFound<List<UsersDTO>>("لم يتم العثور على مستخدمين.");
 			}
 			return Success(users);
 		}
@@ -34,7 +34,7 @@ namespace G_P2026.Core.Features.Users.Queries.Handler
 		public async Task<Response<UsersDTO>> Handle(GetUserByIdModel request, CancellationToken cancellationToken)
 		{
 			var user = await _Users.GetUserByIdAsync(request.UserId);
-			if (user == null) return NotFound<UsersDTO>("User not found.");
+			if (user == null) return NotFound<UsersDTO>("المستخدم غير موجود.");
 			return Success(user);
 		}
 	}

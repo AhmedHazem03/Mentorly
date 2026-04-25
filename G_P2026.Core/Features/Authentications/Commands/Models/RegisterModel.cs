@@ -25,6 +25,8 @@ namespace G_P2026.Core.Features.Authentications.Commands.Models
 		public bool? IsActive { get; set; }
 		public int? Paid { get; set; }
 
+		public IFormFile? ProfileImage { get; set; }
+
 		[JsonIgnore]
 		public string? BaseUrl { get; set; }
 	}

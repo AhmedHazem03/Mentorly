@@ -1,0 +1,15 @@
+[
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.example.mentorly",
+            "sha256_cert_fingerprints": [
+                "B2:70:71:63:44:23:4A:F1:28:44:D9:14:FC:D5:A4:21:CD:74:EF:17:C5:96:1A:CD:0F:1D:4B:CF:F6:A7:95:EF",
+                "0D:EC:83:BF:F1:53:3C:8B:1B:41:7F:5C:26:05:74:D6:F6:D3:23:89:1A:10:E6:6E:C8:D1:24:EC:05:39:02:19"
+            ]
+        }
+    }
+]

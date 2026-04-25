@@ -2,6 +2,7 @@
 using G_P2026.Infastructure.Context;
 using G_P2026.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using System.Text.Json;
 
 namespace G_P2026.Services.Implementations
 {
@@ -35,6 +36,7 @@ namespace G_P2026.Services.Implementations
 					UserName = user.UserName,
 					Email = user.Email,
 					Status = user.Status,
+					ProfileImageUrl = user.ProfileImageUrl,
 					Roles = roles.ToList()
 				});
 			}
@@ -64,7 +66,10 @@ namespace G_P2026.Services.Implementations
 				CvFileBase64 = user.CvFile != null ? Convert.ToBase64String(user.CvFile) : null,
 				Bio = user.Bio,
 				University = user.University,
-				Skills = user.Skills,
+				ProfileImageUrl = user.ProfileImageUrl,
+				Skills = user.Skills != null
+					? JsonSerializer.Deserialize<List<string>>(user.Skills)
+					: null,
 				IsActive = user.IsActive,
 				Paid = user.Paid
 			};

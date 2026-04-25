@@ -10,10 +10,12 @@ namespace G_P2026.Core.Features.Authentications.Commands.Handlers
 	public class AuthenticationCommandHandler : ResponseHandler,
 		IRequestHandler<RegisterModel, Response<AuthResponseDto>>,
 		IRequestHandler<LoginModel, Response<AuthResponseDto>>,
+		IRequestHandler<RefreshTokenModel, Response<AuthResponseDto>>,
 		IRequestHandler<LogoutModel, Response<bool>>,
 		IRequestHandler<ConfirmEmailModel, Response<bool>>,
 		IRequestHandler<ResendConfirmEmailModel, Response<bool>>,
 		IRequestHandler<ForgotPasswordModel, Response<bool>>,
+		IRequestHandler<VerifyOtpModel, Response<bool>>,
 		IRequestHandler<ResetPasswordModel, Response<bool>>
 	{
 		private readonly IAuthService _authService;
@@ -71,9 +73,7 @@ namespace G_P2026.Core.Features.Authentications.Commands.Handlers
 		{
 			try
 			{
-				// Decode the token (it was URL-encoded in the email link)
-				var decodedToken = System.Net.WebUtility.UrlDecode(request.Token);
-				var result = await _authService.ConfirmEmailAsync(request.UserId, decodedToken);
+				var result = await _authService.ConfirmEmailAsync(request.Email, request.Otp);
 				return Success(result);
 			}
 			catch (Exception ex)
@@ -86,7 +86,20 @@ namespace G_P2026.Core.Features.Authentications.Commands.Handlers
 		{
 			try
 			{
-				var result = await _authService.ForgotPasswordAsync(request.Email, request.BaseUrl);
+				var result = await _authService.ForgotPasswordAsync(request.Email);
+				return Success(result);
+			}
+			catch (Exception ex)
+			{
+				return BadRequest<bool>(ex.Message);
+			}
+		}
+
+		public async Task<Response<bool>> Handle(VerifyOtpModel request, CancellationToken cancellationToken)
+		{
+			try
+			{
+				var result = await _authService.VerifyOtpAsync(request.Email, request.Otp);
 				return Success(result);
 			}
 			catch (Exception ex)
@@ -99,7 +112,7 @@ namespace G_P2026.Core.Features.Authentications.Commands.Handlers
 		{
 			try
 			{
-				var result = await _authService.ResendConfirmEmailAsync(request.Email, request.BaseUrl);
+				var result = await _authService.ResendConfirmEmailAsync(request.Email);
 				return Success(result);
 			}
 			catch (Exception ex)
@@ -112,9 +125,6 @@ namespace G_P2026.Core.Features.Authentications.Commands.Handlers
 		{
 			try
 			{
-				// Decode the token (it was URL-encoded in the reset email link)
-				var decodedToken = System.Net.WebUtility.UrlDecode(request.Token);
-				request.Token = decodedToken;
 				var resetDto = _mapper.Map<ResetPasswordDto>(request);
 				var result = await _authService.ResetPasswordAsync(resetDto);
 				return Success(result);
@@ -122,6 +132,19 @@ namespace G_P2026.Core.Features.Authentications.Commands.Handlers
 			catch (Exception ex)
 			{
 				return BadRequest<bool>(ex.Message);
+			}
+		}
+
+		public async Task<Response<AuthResponseDto>> Handle(RefreshTokenModel request, CancellationToken cancellationToken)
+		{
+			try
+			{
+				var result = await _authService.RefreshTokenAsync(request.RefreshToken);
+				return Success(result);
+			}
+			catch (Exception ex)
+			{
+				return Unauthorized<AuthResponseDto>(ex.Message);
 			}
 		}
 	}

@@ -22,6 +22,547 @@ namespace G_P2026.Infastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("G_P2026.Data.Entities.AiConversation", b =>
+                {
+                    b.Property<int>("AiConversationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AiConversationId"));
+
+                    b.Property<string>("AiType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("Query")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Response")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("AiConversationId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_AiConversations_UserId");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_AiConversations_UserId_CreatedAt");
+
+                    b.ToTable("AiConversations");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Conversation", b =>
+                {
+                    b.Property<int>("ConversationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ConversationId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<DateTime?>("LastMessageAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MentorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("SessionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("ConversationId");
+
+                    b.HasIndex("LastMessageAt")
+                        .IsDescending()
+                        .HasDatabaseName("IX_Conversations_LastMessageAt");
+
+                    b.HasIndex("MentorId")
+                        .HasDatabaseName("IX_Conversations_MentorId");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("IX_Conversations_SessionId");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_Conversations_StudentId");
+
+                    b.HasIndex("StudentId", "MentorId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Conversations_Student_Mentor");
+
+                    b.ToTable("Conversations");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Download", b =>
+                {
+                    b.Property<int>("DownloadId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DownloadId"));
+
+                    b.Property<string>("DeviceInfo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("DownloadedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("DownloadId");
+
+                    b.HasIndex("MaterialId")
+                        .HasDatabaseName("IX_Downloads_MaterialId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Downloads_UserId");
+
+                    b.HasIndex("MaterialId", "UserId")
+                        .HasDatabaseName("IX_Downloads_MaterialId_UserId");
+
+                    b.ToTable("Downloads");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Material", b =>
+                {
+                    b.Property<int>("MaterialId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaterialId"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DownloadCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<long?>("FileSizeKb")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FileType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FileUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MaterialType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("TrackId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("MaterialId");
+
+                    b.HasIndex("DownloadCount")
+                        .IsDescending()
+                        .HasDatabaseName("IX_Materials_DownloadCount");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("IX_Materials_TrackId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Materials_UserId");
+
+                    b.HasIndex("Year", "Subject")
+                        .HasDatabaseName("IX_Materials_Year_Subject");
+
+                    b.ToTable("Materials");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Message", b =>
+                {
+                    b.Property<int>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MessageId"));
+
+                    b.Property<string>("AttachmentName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AttachmentUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ClientMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Text");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("SentAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("IX_Messages_ConversationId");
+
+                    b.HasIndex("SenderId")
+                        .HasDatabaseName("IX_Messages_SenderId");
+
+                    b.HasIndex("ConversationId", "IsRead")
+                        .HasDatabaseName("IX_Messages_ConversationId_IsRead");
+
+                    b.HasIndex("ConversationId", "SentAt")
+                        .HasDatabaseName("IX_Messages_ConversationId_SentAt");
+
+                    b.HasIndex("ConversationId", "SenderId", "ClientMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Messages_ConversationId_SenderId_ClientMessageId")
+                        .HasFilter("[ClientMessageId] IS NOT NULL");
+
+                    b.HasIndex("ConversationId", "SenderId", "IsRead")
+                        .HasDatabaseName("IX_Messages_ConversationId_SenderId_IsRead");
+
+                    b.ToTable("Messages");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Notification", b =>
+                {
+                    b.Property<int>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotificationId"));
+
+                    b.Property<string>("Body")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int?>("ReferenceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Notifications_UserId");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_Notifications_UserId_CreatedAt");
+
+                    b.HasIndex("UserId", "IsRead")
+                        .HasDatabaseName("IX_Notifications_UserId_IsRead");
+
+                    b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Review", b =>
+                {
+                    b.Property<int>("ReviewId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReviewId"));
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<bool>("IsAnonymous")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("MentorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SessionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("ReviewId");
+
+                    b.HasIndex("MentorId")
+                        .HasDatabaseName("IX_Reviews_MentorId");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("IX_Reviews_SessionId");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_Reviews_StudentId");
+
+                    b.HasIndex("MentorId", "Rating")
+                        .HasDatabaseName("IX_Reviews_MentorId_Rating");
+
+                    b.HasIndex("StudentId", "SessionId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Reviews_Student_Session")
+                        .HasFilter("[SessionId] IS NOT NULL");
+
+                    b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Session", b =>
+                {
+                    b.Property<int>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MeetingLink")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MentorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("MentorNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ScheduledTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SessionType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("StudentMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TrackId")
+                        .HasColumnType("int");
+
+                    b.HasKey("SessionId");
+
+                    b.HasIndex("MentorId")
+                        .HasDatabaseName("IX_Sessions_MentorId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Sessions_Status");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_Sessions_StudentId");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("IX_Sessions_TrackId");
+
+                    b.HasIndex("MentorId", "Status")
+                        .HasDatabaseName("IX_Sessions_MentorId_Status");
+
+                    b.HasIndex("StudentId", "Status")
+                        .HasDatabaseName("IX_Sessions_StudentId_Status");
+
+                    b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Track", b =>
+                {
+                    b.Property<int>("TrackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TrackId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IconUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("KeyTechnologies")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LearningPath")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("TrackId");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("IX_Tracks_Type");
+
+                    b.ToTable("Tracks");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.TrackMentor", b =>
+                {
+                    b.Property<int>("TrackMentorId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TrackMentorId"));
+
+                    b.Property<DateTime>("JoinedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("MentorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("TrackId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TrackMentorId");
+
+                    b.HasAlternateKey("TrackId", "MentorId")
+                        .HasName("UQ_TrackMentors_Track_Mentor");
+
+                    b.HasIndex("MentorId")
+                        .HasDatabaseName("IX_TrackMentors_MentorId");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("IX_TrackMentors_TrackId");
+
+                    b.ToTable("TrackMentors");
+                });
+
             modelBuilder.Entity("G_P2026.Infastructure.Context.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -47,8 +588,17 @@ namespace G_P2026.Infastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<DateTime?>("EmailConfirmOtpExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailConfirmOtpHash")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("FcmDeviceToken")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Field")
                         .HasColumnType("nvarchar(max)");
@@ -73,10 +623,16 @@ namespace G_P2026.Infastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<DateTime?>("OtpExpiresAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("Paid")
                         .HasColumnType("int");
 
                     b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PasswordResetOtpHash")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhoneNumber")
@@ -84,6 +640,15 @@ namespace G_P2026.Infastructure.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ProfileImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefreshToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("RefreshTokenExpiryTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -250,6 +815,176 @@ namespace G_P2026.Infastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("G_P2026.Data.Entities.AiConversation", b =>
+                {
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_AiConversations_AspNetUsers_UserId");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Conversation", b =>
+                {
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("MentorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Conversations_AspNetUsers_MentorId");
+
+                    b.HasOne("G_P2026.Data.Entities.Session", "Session")
+                        .WithMany("Conversations")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_Conversations_Sessions_SessionId");
+
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Conversations_AspNetUsers_StudentId");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Download", b =>
+                {
+                    b.HasOne("G_P2026.Data.Entities.Material", "Material")
+                        .WithMany("Downloads")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_Downloads_Materials_MaterialId");
+
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Downloads_AspNetUsers_UserId");
+
+                    b.Navigation("Material");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Material", b =>
+                {
+                    b.HasOne("G_P2026.Data.Entities.Track", "Track")
+                        .WithMany("Materials")
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_Materials_Tracks_TrackId");
+
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_Materials_AspNetUsers_UserId");
+
+                    b.Navigation("Track");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Message", b =>
+                {
+                    b.HasOne("G_P2026.Data.Entities.Conversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_Messages_Conversations_ConversationId");
+
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Messages_AspNetUsers_SenderId");
+
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Notification", b =>
+                {
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_Notifications_AspNetUsers_UserId");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Review", b =>
+                {
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("MentorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Reviews_AspNetUsers_MentorId");
+
+                    b.HasOne("G_P2026.Data.Entities.Session", "Session")
+                        .WithMany("Reviews")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_Reviews_Sessions_SessionId");
+
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Reviews_AspNetUsers_StudentId");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Session", b =>
+                {
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("MentorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Sessions_AspNetUsers_MentorId");
+
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Sessions_AspNetUsers_StudentId");
+
+                    b.HasOne("G_P2026.Data.Entities.Track", "Track")
+                        .WithMany("Sessions")
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_Sessions_Tracks_TrackId");
+
+                    b.Navigation("Track");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.TrackMentor", b =>
+                {
+                    b.HasOne("G_P2026.Infastructure.Context.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("MentorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_TrackMentors_AspNetUsers_MentorId");
+
+                    b.HasOne("G_P2026.Data.Entities.Track", "Track")
+                        .WithMany("TrackMentors")
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_TrackMentors_Tracks_TrackId");
+
+                    b.Navigation("Track");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -299,6 +1034,32 @@ namespace G_P2026.Infastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Conversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Material", b =>
+                {
+                    b.Navigation("Downloads");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Session", b =>
+                {
+                    b.Navigation("Conversations");
+
+                    b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("G_P2026.Data.Entities.Track", b =>
+                {
+                    b.Navigation("Materials");
+
+                    b.Navigation("Sessions");
+
+                    b.Navigation("TrackMentors");
                 });
 #pragma warning restore 612, 618
         }

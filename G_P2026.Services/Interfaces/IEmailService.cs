@@ -15,13 +15,13 @@ namespace G_P2026.Services.Interfaces
         Task<bool> SendEmailAsync(string toEmail, string subject, string body);
 
         /// <summary>
-        /// Sends email confirmation link to user
+        /// Sends OTP code to user for email confirmation
         /// </summary>
-        Task<bool> SendConfirmationEmailAsync(string toEmail, string userId, string token, string baseUrl);
+        Task<bool> SendEmailConfirmOtpAsync(string toEmail, string otpCode);
 
         /// <summary>
-        /// Sends password reset link to user
+        /// Sends OTP code to user for password reset
         /// </summary>
-        Task<bool> SendPasswordResetEmailAsync(string toEmail, string token, string baseUrl);
+        Task<bool> SendOtpEmailAsync(string toEmail, string otpCode);
     }
 }

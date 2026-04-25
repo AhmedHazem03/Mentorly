@@ -16,23 +16,33 @@ namespace G_P2026.Services.Interfaces
 		Task<bool> LogoutAsync(string userId);
 
 		/// <summary>
-		/// Confirms user email with the provided token
+		/// Confirms user email using the 6-digit OTP sent to their email
 		/// </summary>
-		Task<bool> ConfirmEmailAsync(string userId, string token);
+		Task<bool> ConfirmEmailAsync(string email, string otp);
 
 		/// <summary>
-		/// Resends email confirmation token to the user's email
+		/// Generates a new OTP and resends it to the user's email
 		/// </summary>
-		Task<bool> ResendConfirmEmailAsync(string email, string baseUrl);
+		Task<bool> ResendConfirmEmailAsync(string email);
 
 		/// <summary>
-		/// Generates and sends password reset token to user's email
+		/// Generates a secure 6-digit OTP and sends it to user's email
 		/// </summary>
-		Task<bool> ForgotPasswordAsync(string email, string baseUrl);
+		Task<bool> ForgotPasswordAsync(string email);
 
 		/// <summary>
-		/// Resets user password using the reset token
+		/// Verifies the OTP without consuming it (for multi-step UI validation)
+		/// </summary>
+		Task<bool> VerifyOtpAsync(string email, string otp);
+
+		/// <summary>
+		/// Resets user password after validating the OTP code
 		/// </summary>
 		Task<bool> ResetPasswordAsync(ResetPasswordDto model);
+
+		/// <summary>
+		/// Issues a new access token using a valid refresh token
+		/// </summary>
+		Task<AuthResponseDto> RefreshTokenAsync(string refreshToken);
 	}
 }

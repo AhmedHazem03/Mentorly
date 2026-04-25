@@ -22,5 +22,21 @@ namespace G_P2026.Infastructure.Context
 		public string? Skills { get; set; }   // stored as JSON: ["C#","Python"]
 		public bool? IsActive { get; set; }
 		public int? Paid { get; set; }
+		public string? ProfileImageUrl { get; set; }
+
+		// Refresh Token
+		public string? RefreshToken { get; set; }
+		public DateTime? RefreshTokenExpiryTime { get; set; }
+
+		// Password Reset OTP (stored as SHA256 hash for security)
+		public string? PasswordResetOtpHash { get; set; }
+		public DateTime? OtpExpiresAt { get; set; }
+
+		// Email Confirmation OTP (stored as SHA256 hash for security)
+		public string? EmailConfirmOtpHash { get; set; }
+		public DateTime? EmailConfirmOtpExpiresAt { get; set; }
+
+		// FCM Device Token for mobile push notifications
+		public string? FcmDeviceToken { get; set; }
 	}
 }

@@ -3,6 +3,7 @@ using G_P2026.Core.Features.Users.Command.Models;
 using G_P2026.Data.DTOs.Auth;
 using G_P2026.Infastructure.Context;
 using Microsoft.AspNetCore.Http;
+using System.Text.Json;
 
 namespace G_P2026.Core.Mapping
 {
@@ -23,7 +24,7 @@ namespace G_P2026.Core.Mapping
 				.ForMember(dest => dest.Bio,         opt => { opt.Condition(src => src.Bio != null);         opt.MapFrom(src => src.Bio); })
 				.ForMember(dest => dest.Status,      opt => { opt.Condition(src => src.Status != null);      opt.MapFrom(src => src.Status); })
 				.ForMember(dest => dest.University,  opt => { opt.Condition(src => src.University != null);  opt.MapFrom(src => src.University); })
-				.ForMember(dest => dest.Skills,      opt => { opt.Condition(src => src.Skills != null);      opt.MapFrom(src => src.Skills); })
+				.ForMember(dest => dest.Skills,      opt => { opt.Condition(src => src.Skills != null);      opt.MapFrom(src => JsonSerializer.Serialize(src.Skills, (JsonSerializerOptions?)null)); })
 				.ForMember(dest => dest.IsActive,    opt => { opt.Condition(src => src.IsActive.HasValue);   opt.MapFrom(src => src.IsActive); })
 				.ForMember(dest => dest.Paid,        opt => { opt.Condition(src => src.Paid.HasValue);       opt.MapFrom(src => src.Paid); })
 				.ForMember(dest => dest.CvFile,      opt => opt.MapFrom(src =>
@@ -31,8 +32,19 @@ namespace G_P2026.Core.Mapping
 				.ForMember(dest => dest.CvFileName,  opt => opt.MapFrom(src =>
 					src.CvFile != null ? src.CvFile.FileName : null));
 			
-			// Mapping from ApplicationUser to UpdateUserDto (exclude CvFile binary data)
-			CreateMap<ApplicationUser, UpdateUserDto>();
+			// Mapping from ApplicationUser to UpdateUserDto (deserialize Skills JSON → List<string>)
+			CreateMap<ApplicationUser, UpdateUserDto>()
+				.ForMember(dest => dest.Skills, opt => opt.MapFrom(src =>
+					src.Skills != null
+						? JsonSerializer.Deserialize<List<string>>(src.Skills, (JsonSerializerOptions?)null)
+						: null));
+
+			// Mapping from ApplicationUser to UsersDTO (deserialize Skills JSON → List<string>)
+			CreateMap<ApplicationUser, UsersDTO>()
+				.ForMember(dest => dest.Skills, opt => opt.MapFrom(src =>
+					src.Skills != null
+						? JsonSerializer.Deserialize<List<string>>(src.Skills, (JsonSerializerOptions?)null)
+						: null));
 			
 			CreateMap<ApplicationUser, UpdateUserModel>();
 		}

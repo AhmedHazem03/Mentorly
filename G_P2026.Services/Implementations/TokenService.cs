@@ -70,5 +70,10 @@ namespace G_P2026.Services.Implementations
 		{
 			return _jwtSettings.AccessTokenExpireDate;
 		}
+
+		public int GetRefreshTokenExpirationMinutes()
+		{
+			return _jwtSettings.RefreshTokenExpireDate;
+		}
 	}
 }

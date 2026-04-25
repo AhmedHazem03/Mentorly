@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Test UI — Mentorly GP2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="chat.css">
+    <!-- SignalR client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+</head>
+<body>
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+<header class="app-header">
+    <div class="header-left">
+        <div class="logo">💬 Mentorly Chat Tester</div>
+        <span class="badge">DEV</span>
+    </div>
+    <div class="header-center">
+        <label>API Base:</label>
+        <input id="baseUrl" type="text" value="http://mentorly01.runasp.net" style="width:240px">
+    </div>
+    <div class="header-right">
+        <a href="index.html" class="btn-link">← Dashboard</a>
+    </div>
+</header>
+
+<!-- ══════════════════ TEST CHECKLIST ══════════════════ -->
+<div class="checklist-bar">
+    <span class="cl-title">✅ Test Checklist:</span>
+    <span class="cl-item" id="ck-login-a">🔐 Login A</span>
+    <span class="cl-item" id="ck-login-b">🔐 Login B</span>
+    <span class="cl-item" id="ck-signalr-a">🔌 SignalR A</span>
+    <span class="cl-item" id="ck-signalr-b">🔌 SignalR B</span>
+    <span class="cl-item" id="ck-conversation">💬 Conversation</span>
+    <span class="cl-item" id="ck-send">📤 Send Msg</span>
+    <span class="cl-item" id="ck-receive">📥 Receive RT</span>
+    <span class="cl-item" id="ck-typing">⌨️ Typing</span>
+    <span class="cl-item" id="ck-read">👁️ Mark Read</span>
+    <span class="cl-item" id="ck-online">🟢 Online Status</span>
+</div>
+
+<!-- ══════════════════ MAIN PANELS ══════════════════ -->
+<main class="panels">
+
+    <!-- ── USER A PANEL ── -->
+    <section class="user-panel panel-a">
+        <div class="panel-header">
+            <div class="panel-avatar avatar-a">A</div>
+            <div>
+                <div class="panel-title">User A <span class="role-badge">Student / Mentor</span></div>
+                <div class="connection-status" id="status-a">
+                    <span class="dot dot-off"></span> Disconnected
+                </div>
+            </div>
+            <div class="unread-badge" id="unread-a" title="Unread messages">?</div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="card" id="login-card-a">
+            <div class="card-title">🔐 Login</div>
+            <div class="row-inputs">
+                <input id="email-a" type="text" placeholder="Email or Username" value="">
+                <input id="pass-a" type="password" placeholder="Password" value="">
+            </div>
+            <button class="btn btn-primary" onclick="login('a')">Login & Connect SignalR</button>
+            <div id="token-info-a" class="token-info"></div>
+        </div>
+
+        <!-- CONVERSATIONS -->
+        <div class="card">
+            <div class="card-title">💬 Conversations</div>
+            <div class="row-inputs">
+                <input id="other-user-id-a" type="text" placeholder="Other User ID (GUID)">
+                <input id="session-id-a" type="number" placeholder="Session ID (optional)">
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="getConversations('a')">Get My Conversations</button>
+                <button class="btn btn-primary" onclick="createConversation('a')">Create / Get Conversation</button>
+            </div>
+            <div id="conversations-a" class="list-box"></div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div class="card flex-grow">
+            <div class="card-title">
+                📨 Messages
+                <span class="conv-id-label" id="active-conv-label-a">No conversation selected</span>
+            </div>
+            <div class="messages-box" id="messages-a"></div>
+            <div class="typing-indicator" id="typing-a"></div>
+            <div class="message-input-row">
+                <input id="msg-content-a" type="text" placeholder="Type a message..." 
+                       oninput="emitTyping('a')" onkeydown="if(event.key==='Enter') sendMessage('a')">
+                <button class="btn btn-send" onclick="sendMessage('a')">Send ➤</button>
+            </div>
+            <div class="btn-row" style="margin-top:8px">
+                <button class="btn btn-sm btn-ghost" onclick="loadMessages('a')">⟳ Load Messages</button>
+                <button class="btn btn-sm btn-ghost" onclick="markAsRead('a')">👁 Mark Read</button>
+                <button class="btn btn-sm btn-ghost" onclick="getUnreadCount('a')">🔢 Unread Count</button>
+            </div>
+        </div>
+
+        <!-- EVENT LOG -->
+        <div class="card">
+            <div class="card-title">📋 Event Log <button class="btn btn-xs btn-ghost" onclick="clearLog('a')">Clear</button></div>
+            <div class="log-box" id="log-a"></div>
+        </div>
+    </section>
+
+    <!-- ── MIDDLE DIVIDER ── -->
+    <div class="divider">
+        <div class="divider-line"></div>
+        <div class="divider-icon">⟺</div>
+        <div class="divider-line"></div>
+        <div class="divider-label">Real-time</div>
+    </div>
+
+    <!-- ── USER B PANEL ── -->
+    <section class="user-panel panel-b">
+        <div class="panel-header">
+            <div class="panel-avatar avatar-b">B</div>
+            <div>
+                <div class="panel-title">User B <span class="role-badge">Student / Mentor</span></div>
+                <div class="connection-status" id="status-b">
+                    <span class="dot dot-off"></span> Disconnected
+                </div>
+            </div>
+            <div class="unread-badge" id="unread-b" title="Unread messages">?</div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="card" id="login-card-b">
+            <div class="card-title">🔐 Login</div>
+            <div class="row-inputs">
+                <input id="email-b" type="text" placeholder="Email or Username" value="">
+                <input id="pass-b" type="password" placeholder="Password" value="">
+            </div>
+            <button class="btn btn-primary" onclick="login('b')">Login & Connect SignalR</button>
+            <div id="token-info-b" class="token-info"></div>
+        </div>
+
+        <!-- CONVERSATIONS -->
+        <div class="card">
+            <div class="card-title">💬 Conversations</div>
+            <div class="row-inputs">
+                <input id="other-user-id-b" type="text" placeholder="Other User ID (GUID)">
+                <input id="session-id-b" type="number" placeholder="Session ID (optional)">
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="getConversations('b')">Get My Conversations</button>
+                <button class="btn btn-primary" onclick="createConversation('b')">Create / Get Conversation</button>
+            </div>
+            <div id="conversations-b" class="list-box"></div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div class="card flex-grow">
+            <div class="card-title">
+                📨 Messages
+                <span class="conv-id-label" id="active-conv-label-b">No conversation selected</span>
+            </div>
+            <div class="messages-box" id="messages-b"></div>
+            <div class="typing-indicator" id="typing-b"></div>
+            <div class="message-input-row">
+                <input id="msg-content-b" type="text" placeholder="Type a message..."
+                       oninput="emitTyping('b')" onkeydown="if(event.key==='Enter') sendMessage('b')">
+                <button class="btn btn-send" onclick="sendMessage('b')">Send ➤</button>
+            </div>
+            <div class="btn-row" style="margin-top:8px">
+                <button class="btn btn-sm btn-ghost" onclick="loadMessages('b')">⟳ Load Messages</button>
+                <button class="btn btn-sm btn-ghost" onclick="markAsRead('b')">👁 Mark Read</button>
+                <button class="btn btn-sm btn-ghost" onclick="getUnreadCount('b')">🔢 Unread Count</button>
+            </div>
+        </div>
+
+        <!-- EVENT LOG -->
+        <div class="card">
+            <div class="card-title">📋 Event Log <button class="btn btn-xs btn-ghost" onclick="clearLog('b')">Clear</button></div>
+            <div class="log-box" id="log-b"></div>
+        </div>
+    </section>
+</main>
+
+<!-- ══════════════════ JAVASCRIPT ══════════════════ -->
+<script>
+// ──────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────
+const state = {
+    a: { token: null, userId: null, userName: null, hub: null, activeConvId: null, typingTimer: null, seenMsgIds: new Set() },
+    b: { token: null, userId: null, userName: null, hub: null, activeConvId: null, typingTimer: null, seenMsgIds: new Set() }
+};
+
+function baseUrl() {
+    return document.getElementById('baseUrl').value.replace(/\/$/, '');
+}
+
+// ──────────────────────────────────────────
+// LOGGING
+// ──────────────────────────────────────────
+function log(side, type, message, data = null) {
+    const box = document.getElementById(`log-${side}`);
+    const time = new Date().toLocaleTimeString();
+    const icons = { info: '🔵', success: '✅', error: '❌', event: '⚡', warn: '⚠️' };
+    const colors = { info: '#94a3b8', success: '#4ade80', error: '#f87171', event: '#fbbf24', warn: '#fb923c' };
+
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.style.borderLeftColor = colors[type] || '#94a3b8';
+
+    let dataHtml = '';
+    if (data) {
+        try {
+            dataHtml = `<pre class="log-data">${JSON.stringify(data, null, 2)}</pre>`;
+        } catch { dataHtml = `<pre class="log-data">${data}</pre>`; }
+    }
+
+    entry.innerHTML = `
+        <span class="log-time">${time}</span>
+        <span class="log-icon">${icons[type] || '🔵'}</span>
+        <span class="log-msg">${message}</span>
+        ${dataHtml}
+    `;
+    box.prepend(entry);
+}
+
+function clearLog(side) {
+    document.getElementById(`log-${side}`).innerHTML = '';
+}
+
+// ──────────────────────────────────────────
+// CHECKLIST
+// ──────────────────────────────────────────
+function check(id, pass) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('ck-pass', pass);
+    el.classList.toggle('ck-fail', !pass);
+}
+
+// ──────────────────────────────────────────
+// AUTH — LOGIN
+// ──────────────────────────────────────────
+async function login(side) {
+    const email = document.getElementById(`email-${side}`).value.trim();
+    const pass = document.getElementById(`pass-${side}`).value;
+
+    if (!email || !pass) {
+        log(side, 'warn', 'Please enter email and password');
+        return;
+    }
+
+    log(side, 'info', `Logging in as "${email}"…`);
+
+    try {
+        const res = await fetch(`${baseUrl()}/Api/V1/Auth/Login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ EmailOrUsername: email, Password: pass })
+        });
+        const json = await res.json();
+
+        if (!res.ok) throw new Error(json.message || `HTTP ${res.status}`);
+
+        const token = json.data?.token || json.token;
+        if (!token) throw new Error('No token in response: ' + JSON.stringify(json));
+
+        state[side].token    = token;
+        state[side].userId   = json.data?.userId   || json.userId   || parseJwt(token)?.sub || '';
+        state[side].userName = json.data?.userName || json.email    || email;
+
+        document.getElementById(`token-info-${side}`).innerHTML =
+            `<span class="token-ok">✅ Logged in as <strong>${state[side].userName}</strong><br>
+             User ID: <code>${state[side].userId}</code></span>`;
+
+        log(side, 'success', `Login OK — ${state[side].userName}`, {
+            userId: state[side].userId, tokenPreview: token.substring(0, 40) + '…'
+        });
+
+        check(`ck-login-${side}`, true);
+        await connectSignalR(side);
+
+    } catch (err) {
+        log(side, 'error', 'Login failed: ' + err.message);
+        check(`ck-login-${side}`, false);
+    }
+}
+
+function parseJwt(token) {
+    try {
+        return JSON.parse(atob(token.split('.')[1]));
+    } catch { return null; }
+}
+
+// ──────────────────────────────────────────
+// SIGNALR — CONNECT
+// ──────────────────────────────────────────
+async function connectSignalR(side) {
+    if (state[side].hub) {
+        try { await state[side].hub.stop(); } catch {}
+    }
+
+    setStatus(side, 'connecting');
+    log(side, 'info', 'Connecting to SignalR /hubs/chat…');
+
+    const hub = new signalR.HubConnectionBuilder()
+        .withUrl(`${baseUrl()}/hubs/chat`, {
+            accessTokenFactory: () => state[side].token,
+            withCredentials: false
+        })
+        .withAutomaticReconnect([0, 2000, 5000, 10000])
+        .configureLogging(signalR.LogLevel.Warning)
+        .build();
+
+    // ── Events ──
+    hub.on('ReceiveMessage', (msg) => {
+        log(side, 'event', `📩 ReceiveMessage in conv #${msg.conversationId}`, msg);
+        appendMessage(side, msg, false);
+        check('ck-receive', true);
+
+        // Auto mark-as-read if the conversation is currently open and message is from the other user
+        if (state[side].activeConvId === msg.conversationId && msg.senderId !== state[side].userId) {
+            markAsRead(side);
+        }
+    });
+
+    hub.on('MessagesRead', (convId, readBy, readAt) => {
+        log(side, 'event', `👁 MessagesRead in conv #${convId}`, { convId, readBy, readAt });
+        markMessagesAsReadUI(side, readBy);
+        check('ck-read', true);
+    });
+
+    hub.on('UserTyping', (data) => {
+        log(side, 'event', `⌨️ UserTyping: ${data.userId}`, data);
+        showTyping(side, data.userId);
+        check('ck-typing', true);
+    });
+
+    hub.on('UserOnline', (userId) => {
+        log(side, 'event', `🟢 UserOnline: ${userId}`);
+        check('ck-online', true);
+    });
+
+    hub.on('UserOffline', (userId) => {
+        log(side, 'event', `🔴 UserOffline: ${userId}`);
+    });
+
+    hub.on('OnlineUsers', (userIds) => {
+        log(side, 'event', `🟢 OnlineUsers`, userIds);
+    });
+
+    hub.onreconnecting(() => {
+        setStatus(side, 'reconnecting');
+        log(side, 'warn', 'SignalR reconnecting…');
+    });
+
+    hub.onreconnected(() => {
+        setStatus(side, 'connected');
+        log(side, 'success', 'SignalR reconnected!');
+        // Re-join active conversation
+        if (state[side].activeConvId) {
+            hub.invoke('JoinConversation', state[side].activeConvId);
+        }
+    });
+
+    hub.onclose(() => {
+        setStatus(side, 'disconnected');
+        log(side, 'error', 'SignalR connection closed.');
+        check(`ck-signalr-${side}`, false);
+    });
+
+    try {
+        await hub.start();
+        state[side].hub = hub;
+        setStatus(side, 'connected');
+        log(side, 'success', `SignalR connected! ConnectionId: ${hub.connectionId}`);
+        check(`ck-signalr-${side}`, true);
+    } catch (err) {
+        setStatus(side, 'disconnected');
+        log(side, 'error', 'SignalR connection failed: ' + err.message);
+        check(`ck-signalr-${side}`, false);
+    }
+}
+
+function setStatus(side, status) {
+    const el = document.getElementById(`status-${side}`);
+    const labels = { connected: '🟢 Connected', disconnected: '🔴 Disconnected', connecting: '🟡 Connecting…', reconnecting: '🟠 Reconnecting…' };
+    const dotClass = { connected: 'dot-on', disconnected: 'dot-off', connecting: 'dot-warn', reconnecting: 'dot-warn' };
+    el.innerHTML = `<span class="dot ${dotClass[status]}"></span> ${labels[status]}`;
+}
+
+// ──────────────────────────────────────────
+// CONVERSATIONS
+// ──────────────────────────────────────────
+async function getConversations(side) {
+    if (!state[side].token) { log(side, 'warn', 'Login first!'); return; }
+    log(side, 'info', 'Loading conversations…');
+
+    try {
+        const res = await apiFetch(side, 'GET', '/Api/V1/Chat/Conversations?page=1&pageSize=20');
+        const conversations = res.data || res;
+        renderConversations(side, Array.isArray(conversations) ? conversations : []);
+        log(side, 'success', `Got ${Array.isArray(conversations) ? conversations.length : 0} conversations`, conversations);
+    } catch (err) {
+        log(side, 'error', 'getConversations failed: ' + err.message);
+    }
+}
+
+function renderConversations(side, list) {
+    const box = document.getElementById(`conversations-${side}`);
+    if (!list.length) { box.innerHTML = '<div class="empty-state">No conversations yet</div>'; return; }
+
+    box.innerHTML = list.map(c => `
+        <div class="conv-item ${state[side].activeConvId === c.conversationId ? 'active' : ''}" 
+             onclick="selectConversation('${side}', ${c.conversationId}, '${c.otherUserName || ''}')">
+            <div class="conv-avatar">${(c.otherUserName || '?')[0].toUpperCase()}</div>
+            <div class="conv-info">
+                <div class="conv-name">${c.otherUserName || 'Unknown'}</div>
+                <div class="conv-last">${c.lastMessage || 'No messages yet'}</div>
+            </div>
+            <div class="conv-meta">
+                ${c.unreadCount ? `<div class="unread-dot">${c.unreadCount}</div>` : ''}
+                <div class="conv-id-chip">#${c.conversationId}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function createConversation(side) {
+    if (!state[side].token) { log(side, 'warn', 'Login first!'); return; }
+    const otherUserId = document.getElementById(`other-user-id-${side}`).value.trim();
+    const sessionId = document.getElementById(`session-id-${side}`).value;
+    if (!otherUserId) { log(side, 'warn', 'Enter Other User ID'); return; }
+
+    log(side, 'info', `Creating/getting conversation with ${otherUserId}…`);
+
+    try {
+        const body = { OtherUserId: otherUserId };
+        if (sessionId) body.SessionId = parseInt(sessionId);
+        const res = await apiFetch(side, 'POST', '/Api/V1/Chat/Conversations', body);
+        const conv = res.data || res;
+        log(side, 'success', `Conversation ready: #${conv.conversationId}`, conv);
+        selectConversation(side, conv.conversationId, conv.otherUserName);
+        check('ck-conversation', true);
+        getConversations(side);
+    } catch (err) {
+        log(side, 'error', 'createConversation failed: ' + err.message);
+        check('ck-conversation', false);
+    }
+}
+
+async function selectConversation(side, convId, otherName) {
+    state[side].activeConvId = convId;
+    document.getElementById(`active-conv-label-${side}`).textContent = `#${convId} — ${otherName || ''}`;
+    log(side, 'info', `Selected conversation #${convId}`);
+
+    // Step 1: Join SignalR group (server also marks messages as read inside JoinConversation)
+    if (state[side].hub?.state === signalR.HubConnectionState.Connected) {
+        await state[side].hub.invoke('JoinConversation', convId);
+        log(side, 'success', `Joined SignalR group: conversation_${convId}`);
+    }
+
+    // Step 2: Also call REST mark-as-read explicitly and AWAIT it
+    // This ensures the DB is updated BEFORE loadMessages fetches the messages,
+    // so messages come back with isRead:true and the sender sees ✓✓ immediately.
+    try {
+        await apiFetch(side, 'PUT', `/Api/V1/Chat/Conversations/${convId}/Read`);
+        log(side, 'info', `Auto mark-as-read on open ✓`);
+    } catch { /* ignore if no unread */ }
+
+    // Step 3: Fetch messages AFTER mark-as-read — they'll have correct isRead state
+    await loadMessages(side);
+
+    // Step 4: Update unread badge
+    getUnreadCount(side);
+}
+
+// ──────────────────────────────────────────
+// MESSAGES
+// ──────────────────────────────────────────
+async function loadMessages(side) {
+    if (!state[side].token) { log(side, 'warn', 'Login first!'); return; }
+    if (!state[side].activeConvId) { log(side, 'warn', 'Select a conversation first!'); return; }
+
+    try {
+        const res = await apiFetch(side, 'GET', `/Api/V1/Chat/Conversations/${state[side].activeConvId}/Messages?take=50`);
+        const messages = res.data || res;
+        const list = Array.isArray(messages) ? messages : [];
+        renderMessages(side, list);
+        log(side, 'success', `Loaded ${list.length} messages`);
+    } catch (err) {
+        log(side, 'error', 'loadMessages failed: ' + err.message);
+    }
+}
+
+function renderMessages(side, list) {
+    const box = document.getElementById(`messages-${side}`);
+    box.innerHTML = '';
+    state[side].seenMsgIds.clear(); // reset dedup on fresh load
+    // messages come newest-first from API, reverse for display
+    [...list].reverse().forEach(m => appendMessage(side, m, true));
+    box.scrollTop = box.scrollHeight;
+}
+
+function appendMessage(side, msg, skipScroll = false) {
+    // ── Deduplication: ignore if already rendered ──
+    const key = msg.messageId || msg.clientMessageId;
+    if (key && state[side].seenMsgIds.has(key)) {
+        log(side, 'warn', `⚠️ Duplicate message ignored (id: ${key})`);
+        return;
+    }
+    if (key) state[side].seenMsgIds.add(key);
+
+    const box = document.getElementById(`messages-${side}`);
+    const isMine = msg.isMine || msg.senderId === state[side].userId;
+    const time = new Date(msg.sentAt).toLocaleTimeString();
+
+    const bubble = document.createElement('div');
+    bubble.className = `msg-bubble ${isMine ? 'mine' : 'theirs'}`;
+    bubble.dataset.msgId = msg.messageId;
+    bubble.innerHTML = `
+        <div class="msg-sender">${isMine ? 'You' : (msg.senderName || 'Other')}</div>
+        <div class="msg-text">${escHtml(msg.content || '[attachment]')}</div>
+        <div class="msg-meta">
+            <span>${time}</span>
+            ${msg.isRead ? '<span class="read-tick">✓✓</span>' : '<span class="sent-tick">✓</span>'}
+        </div>
+    `;
+    box.appendChild(bubble);
+    if (!skipScroll) box.scrollTop = box.scrollHeight;
+}
+
+function markMessagesAsReadUI(side, readByUserId) {
+    if (readByUserId === state[side].userId) return;
+    document.querySelectorAll(`#messages-${side} .msg-bubble.mine .sent-tick`).forEach(el => {
+        el.textContent = '✓✓';
+        el.className = 'read-tick';
+    });
+}
+
+async function sendMessage(side) {
+    if (!state[side].token) { log(side, 'warn', 'Login first!'); return; }
+    if (!state[side].activeConvId) { log(side, 'warn', 'Select or create a conversation first!'); return; }
+    const input = document.getElementById(`msg-content-${side}`);
+    const content = input.value.trim();
+    if (!content) return;
+
+    const clientMessageId = crypto.randomUUID();
+    log(side, 'info', `Sending: "${content}" (ClientId: ${clientMessageId})`);
+
+    try {
+        const res = await apiFetch(side, 'POST',
+            `/Api/V1/Chat/Conversations/${state[side].activeConvId}/Messages`,
+            { Content: content, MessageType: 'Text', ClientMessageId: clientMessageId }
+        );
+        const msg = res.data || res;
+        input.value = '';
+        // The sender sees their own message via REST response (SignalR broadcasts to the group incl. sender)
+        log(side, 'success', `Message sent! ID: ${msg.messageId}`, msg);
+        check('ck-send', true);
+    } catch (err) {
+        log(side, 'error', 'sendMessage failed: ' + err.message);
+    }
+}
+
+function emitTyping(side) {
+    if (!state[side].hub || state[side].hub.state !== signalR.HubConnectionState.Connected) return;
+    if (!state[side].activeConvId) return;
+
+    clearTimeout(state[side].typingTimer);
+    state[side].typingTimer = setTimeout(async () => {
+        try {
+            await state[side].hub.invoke('UserTyping', state[side].activeConvId);
+        } catch {}
+    }, 300);
+}
+
+function showTyping(side, userId) {
+    const el = document.getElementById(`typing-${side}`);
+    if (userId === state[side].userId) return;
+    el.textContent = `${userId.substring(0,8)}… is typing…`;
+    clearTimeout(state[side]._typingDisplay);
+    state[side]._typingDisplay = setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+async function markAsRead(side) {
+    if (!state[side].token || !state[side].activeConvId) { log(side, 'warn', 'No active conversation'); return; }
+    try {
+        await apiFetch(side, 'PUT', `/Api/V1/Chat/Conversations/${state[side].activeConvId}/Read`);
+        log(side, 'success', 'Marked as read ✓');
+        check('ck-read', true);
+    } catch (err) {
+        log(side, 'error', 'markAsRead failed: ' + err.message);
+    }
+}
+
+async function getUnreadCount(side) {
+    if (!state[side].token) { log(side, 'warn', 'Login first!'); return; }
+    try {
+        const res = await apiFetch(side, 'GET', '/Api/V1/Chat/Unread-Count');
+        const count = res.data ?? res;
+        document.getElementById(`unread-${side}`).textContent = count;
+        log(side, 'success', `Unread count: ${count}`);
+    } catch (err) {
+        log(side, 'error', 'getUnreadCount failed: ' + err.message);
+    }
+}
+
+// ──────────────────────────────────────────
+// HELPERS
+// ──────────────────────────────────────────
+async function apiFetch(side, method, path, body = null) {
+    const opts = {
+        method,
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state[side].token}`
+        }
+    };
+    if (body) opts.body = JSON.stringify(body);
+
+    let res;
+    try {
+        res = await fetch(`${baseUrl()}${path}`, opts);
+    } catch (networkErr) {
+        throw new Error(`Network error: ${networkErr.message}`);
+    }
+
+    const text = await res.text();
+    let json = {};
+    try { json = text ? JSON.parse(text) : {}; } catch { /* not JSON */ }
+
+    if (!res.ok) {
+        const msg = json.message || json.Message || json.title
+            || (text ? text.substring(0, 200) : `HTTP ${res.status} ${res.statusText}`);
+        throw new Error(`[${res.status}] ${msg}`);
+    }
+    return json;
+}
+
+function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Auto-fill userId when other panel logs in
+['a','b'].forEach(side => {
+    const orig = login;
+});
+</script>
+</body>
+</html>

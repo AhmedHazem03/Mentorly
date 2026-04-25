@@ -23,8 +23,9 @@ namespace G_P2026.Data.DTOs.Auth
 		public string? CvFileBase64 { get; set; }
 		public string? Bio { get; set; }
 		public string? University { get; set; }
-		public string? Skills { get; set; }
+	public List<string>? Skills { get; set; }
 		public bool? IsActive { get; set; }
 		public int? Paid { get; set; }
+		public string? ProfileImageUrl { get; set; }
 	}
 }

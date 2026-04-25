@@ -3,8 +3,10 @@ using G_P2026.Core.Features.Authentications.Queries.Models;
 using G_P2026.Core.Features.Users.Command.Models;
 using G_P2026.Core.Features.Users.Queries.Models;
 using G_P2026.Data.MetaDataApp;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace G_P2026.API.Controllers
 {
@@ -35,6 +37,14 @@ namespace G_P2026.API.Controllers
 		{
 			var response = await _mediator.Send(new DeleteUserModel { UserId = id });
 			return NewResult(response);
+		}
+
+		[HttpPut(Router.Users.UpdateDeviceToken)]
+		[Authorize]
+		public async Task<IActionResult> UpdateDeviceToken([FromBody] UpdateDeviceTokenModel model)
+		{
+			model.UserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+			return NewResult(await _mediator.Send(model));
 		}
 	}
 }

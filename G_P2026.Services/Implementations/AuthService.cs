@@ -4,6 +4,8 @@ using G_P2026.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace G_P2026.Services.Implementations
@@ -18,17 +20,20 @@ namespace G_P2026.Services.Implementations
 		private readonly ITokenServices _tokenService;
 		private readonly IFileService _fileService;
 		private readonly IEmailService _emailService;
+		private readonly ICloudinaryService _cloudinaryService;
 
 		public AuthService(
 			UserManager<ApplicationUser> userManager, 
 			ITokenServices tokenService, 
 			IFileService fileService,
-			IEmailService emailService)
+			IEmailService emailService,
+			ICloudinaryService cloudinaryService)
 		{
 			_userManager = userManager;
 			_tokenService = tokenService;
 			_fileService = fileService;
 			_emailService = emailService;
+			_cloudinaryService = cloudinaryService;
 		}
 
 		public async Task<AuthResponseDto> RegisterAsync(RegisterDto model, string baseUrl)
@@ -46,13 +51,13 @@ namespace G_P2026.Services.Implementations
 			// Check if email already exists
 			if (await IsEmailExistsAsync(model.Email))
 			{
-				throw new Exception("Email is already registered");
+				throw new Exception("البريد الإلكتروني مسجل بالفعل");
 			}
 
 			// Check if username already exists
 			if (await IsUsernameExistsAsync(model.UserName))
 			{
-				throw new Exception("Username is already taken");
+				throw new Exception("اسم المستخدم مستخدم بالفعل");
 			}
 
 			// Convert CV file to byte array if provided
@@ -63,6 +68,10 @@ namespace G_P2026.Services.Implementations
 				cvFileData = await _fileService.ConvertToByteArrayAsync(model.CvFile);
 				cvFileName = model.CvFile.FileName;
 			}
+
+			string? profileImageUrl = null;
+			if (model.ProfileImage != null && model.ProfileImage.Length > 0)
+				profileImageUrl = await _cloudinaryService.UploadImageAsync(model.ProfileImage, "profile-images");
 
 			var user = new ApplicationUser
 			{
@@ -78,7 +87,8 @@ namespace G_P2026.Services.Implementations
 				University = model.University,
 				IsActive = model.IsActive,
 				Paid = model.Paid,
-				Skills = model.Skills != null ? JsonSerializer.Serialize(model.Skills) : null
+				Skills = model.Skills != null ? JsonSerializer.Serialize(model.Skills) : null,
+				ProfileImageUrl = profileImageUrl
 			};
 
 			var result = await _userManager.CreateAsync(user, model.Password);
@@ -86,18 +96,22 @@ namespace G_P2026.Services.Implementations
 			if (!result.Succeeded)
 			{
 				var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-				throw new Exception($"Registration failed: {errors}");
+				throw new Exception($"فشل التسجيل: {errors}");
 			}
 
 			// Assign role based on frontend selection
 			var role = string.IsNullOrWhiteSpace(model.Role) ? DefaultRole : model.Role;
 			await _userManager.AddToRoleAsync(user, role);
 
-			// Generate Confirmation Token and Send Email
-			var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-			
-			// Send email in background to not block the user response
-			_ = _emailService.SendConfirmationEmailAsync(user.Email!, user.Id, code, baseUrl);
+			// Generate secure 6-digit OTP for email confirmation
+			var confirmOtp = GenerateSecureOtp();
+			user.EmailConfirmOtpHash = HashOtp(confirmOtp);
+			user.EmailConfirmOtpExpiresAt = DateTime.UtcNow.AddMinutes(10);
+			await _userManager.UpdateAsync(user);
+
+			// Best-effort email send — account is created regardless.
+			// If email fails, user can request resend via /Resend-Confirm-Email.
+			try { await _emailService.SendEmailConfirmOtpAsync(user.Email!, confirmOtp); } catch { /* non-fatal */ }
 
 			return await GenerateAuthResponse(user);
 		}
@@ -119,13 +133,13 @@ namespace G_P2026.Services.Implementations
 
 			if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
 			{
-				throw new Exception("Email/Username or Password is incorrect");
+				throw new Exception("البريد الإلكتروني/اسم المستخدم أو كلمة المرور غير صحيحة");
 			}
 
 			// Check if email is confirmed AFTER verifying user exists and password is correct
 			if (!user.EmailConfirmed)
 			{
-				throw new Exception("Please confirm your email before logging in. Check your inbox.");
+				throw new Exception("يرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول. تحقق من صندوق الوارد.");
 			}
 
 			return await GenerateAuthResponse(user);
@@ -152,6 +166,13 @@ namespace G_P2026.Services.Implementations
 			var userRoles = (await _userManager.GetRolesAsync(user)).ToList();
 			var token = GenerateJwtToken(user, userRoles);
 
+			// Generate and persist refresh token
+			var refreshToken = _tokenService.GenerateRefreshToken();
+			var refreshTokenExpiry = DateTime.UtcNow.AddMinutes(_tokenService.GetRefreshTokenExpirationMinutes());
+			user.RefreshToken = refreshToken;
+			user.RefreshTokenExpiryTime = refreshTokenExpiry;
+			await _userManager.UpdateAsync(user);
+
 			return new AuthResponseDto
 			{
 				UserId = user.Id,
@@ -165,9 +186,12 @@ namespace G_P2026.Services.Implementations
 				University = user.University,
 				IsActive = user.IsActive,
 				Paid = user.Paid,
+				ProfileImageUrl = user.ProfileImageUrl,
 				Skills = user.Skills != null
 					? JsonSerializer.Deserialize<List<string>>(user.Skills)
-					: null
+					: null,
+				RefreshToken = refreshToken,
+				RefreshTokenExpiration = refreshTokenExpiry
 			};
 		}
 
@@ -192,6 +216,24 @@ namespace G_P2026.Services.Implementations
 			return _tokenService.GenerateAccessToken(claims);
 		}
 
+		public async Task<AuthResponseDto> RefreshTokenAsync(string refreshToken)
+		{
+			if (string.IsNullOrWhiteSpace(refreshToken))
+				throw new ArgumentException("Refresh token is required", nameof(refreshToken));
+
+			// Find user by refresh token
+			var user = _userManager.Users
+				.SingleOrDefault(u => u.RefreshToken == refreshToken);
+
+			if (user == null)
+				throw new Exception("رمز التحديث غير صالح");
+
+			if (user.RefreshTokenExpiryTime <= DateTime.UtcNow)
+				throw new Exception("انتهت صلاحية رمز التحديث");
+
+			return await GenerateAuthResponse(user);
+		}
+
 		#region Logout, ConfirmEmail, ForgotPassword, ResetPassword
 
 		public async Task<bool> LogoutAsync(string userId)
@@ -201,7 +243,12 @@ namespace G_P2026.Services.Implementations
 
 			var user = await _userManager.FindByIdAsync(userId);
 			if (user == null)
-				throw new Exception("User not found");
+				throw new Exception("المستخدم غير موجود");
+
+			// Clear refresh token so it can't be reused
+			user.RefreshToken = null;
+			user.RefreshTokenExpiryTime = null;
+			await _userManager.UpdateAsync(user);
 
 			// Update security stamp to invalidate all existing tokens
 			await _userManager.UpdateSecurityStampAsync(user);
@@ -209,67 +256,117 @@ namespace G_P2026.Services.Implementations
 			return true;
 		}
 
-		public async Task<bool> ConfirmEmailAsync(string userId, string token)
+		public async Task<bool> ConfirmEmailAsync(string email, string otp)
 		{
-			if (string.IsNullOrWhiteSpace(userId))
-				throw new ArgumentException("UserId is required", nameof(userId));
+			if (string.IsNullOrWhiteSpace(email))
+				throw new ArgumentException("Email is required", nameof(email));
 
-			if (string.IsNullOrWhiteSpace(token))
-				throw new ArgumentException("Token is required", nameof(token));
+			if (string.IsNullOrWhiteSpace(otp))
+				throw new ArgumentException("OTP is required", nameof(otp));
 
-			var user = await _userManager.FindByIdAsync(userId);
+			var user = await _userManager.FindByEmailAsync(email);
 			if (user == null)
-				throw new Exception("User not found");
+				throw new Exception("البريد الإلكتروني أو رمز التحقق غير صحيح");
 
 			if (user.EmailConfirmed)
-				throw new Exception("Email is already confirmed");
+				throw new Exception("البريد الإلكتروني مؤكد بالفعل");
 
+			if (user.EmailConfirmOtpExpiresAt == null || user.EmailConfirmOtpExpiresAt < DateTime.UtcNow)
+				throw new Exception("انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.");
+
+			if (user.EmailConfirmOtpHash == null || !CryptographicOperations.FixedTimeEquals(
+					Encoding.UTF8.GetBytes(user.EmailConfirmOtpHash),
+					Encoding.UTF8.GetBytes(HashOtp(otp))))
+				throw new Exception("البريد الإلكتروني أو رمز التحقق غير صحيح");
+
+			// Generate Identity token internally and confirm email
+			var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 			var result = await _userManager.ConfirmEmailAsync(user, token);
 			if (!result.Succeeded)
 			{
 				var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-				throw new Exception($"Email confirmation failed: {errors}");
+				throw new Exception($"فشل تأكيد البريد الإلكتروني: {errors}");
 			}
+
+			// Invalidate OTP after successful confirmation
+			user.EmailConfirmOtpHash = null;
+			user.EmailConfirmOtpExpiresAt = null;
+			await _userManager.UpdateAsync(user);
 
 			return true;
 		}
 
-		public async Task<bool> ResendConfirmEmailAsync(string email, string baseUrl)
+		public async Task<bool> ResendConfirmEmailAsync(string email)
 		{
 			if (string.IsNullOrWhiteSpace(email))
 				throw new ArgumentException("Email is required", nameof(email));
 
 			var user = await _userManager.FindByEmailAsync(email);
 			if (user == null)
-				throw new Exception("User not found");
+				throw new Exception("المستخدم غير موجود");
 
 			if (user.EmailConfirmed)
-				throw new Exception("Email is already confirmed");
+				throw new Exception("البريد الإلكتروني مؤكد بالفعل");
 
-			var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+			// Generate new secure OTP
+			var otp = GenerateSecureOtp();
+			user.EmailConfirmOtpHash = HashOtp(otp);
+			user.EmailConfirmOtpExpiresAt = DateTime.UtcNow.AddMinutes(10);
+			await _userManager.UpdateAsync(user);
 
-			// Send email in background to not block the user response
-			_ = _emailService.SendConfirmationEmailAsync(user.Email!, user.Id, token, baseUrl);
+			var sent = await _emailService.SendEmailConfirmOtpAsync(user.Email!, otp);
+			if (!sent)
+				throw new Exception("فشل في إرسال بريد التأكيد. يرجى المحاولة مرة أخرى لاحقاً.");
 
 			return true;
 		}
 
-		public async Task<bool> ForgotPasswordAsync(string email, string baseUrl)
+		public async Task<bool> ForgotPasswordAsync(string email)
 		{
 			if (string.IsNullOrWhiteSpace(email))
 				throw new ArgumentException("Email is required", nameof(email));
 
 			var user = await _userManager.FindByEmailAsync(email);
-			
-			// For security reasons, always return success even if user doesn't exist
-			// This prevents email enumeration attacks
+
+			// Security: always return true to prevent email enumeration attacks
 			if (user == null)
 				return true;
 
-			var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-			
-			await _emailService.SendPasswordResetEmailAsync(email, token, baseUrl);
-			
+			// Generate cryptographically secure 6-digit OTP
+			var otp = GenerateSecureOtp();
+
+			// Store hashed OTP with 10-minute expiry
+			user.PasswordResetOtpHash = HashOtp(otp);
+			user.OtpExpiresAt = DateTime.UtcNow.AddMinutes(10);
+			await _userManager.UpdateAsync(user);
+
+			var sent = await _emailService.SendOtpEmailAsync(user.Email!, otp);
+			if (!sent)
+				throw new Exception("فشل في إرسال البريد الإلكتروني لرمز التحقق. يرجى المحاولة مرة أخرى لاحقاً.");
+
+			return true;
+		}
+
+		public async Task<bool> VerifyOtpAsync(string email, string otp)
+		{
+			if (string.IsNullOrWhiteSpace(email))
+				throw new ArgumentException("Email is required", nameof(email));
+
+			if (string.IsNullOrWhiteSpace(otp))
+				throw new ArgumentException("OTP is required", nameof(otp));
+
+			var user = await _userManager.FindByEmailAsync(email);
+			if (user == null)
+				throw new Exception("البريد الإلكتروني أو رمز التحقق غير صحيح");
+
+			if (user.OtpExpiresAt == null || user.OtpExpiresAt < DateTime.UtcNow)
+				throw new Exception("انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.");
+
+			if (user.PasswordResetOtpHash == null || !CryptographicOperations.FixedTimeEquals(
+					Encoding.UTF8.GetBytes(user.PasswordResetOtpHash),
+					Encoding.UTF8.GetBytes(HashOtp(otp))))
+				throw new Exception("البريد الإلكتروني أو رمز التحقق غير صحيح");
+
 			return true;
 		}
 
@@ -281,30 +378,79 @@ namespace G_P2026.Services.Implementations
 			if (string.IsNullOrWhiteSpace(model.Email))
 				throw new ArgumentException("Email is required", nameof(model.Email));
 
-			if (string.IsNullOrWhiteSpace(model.Token))
-				throw new ArgumentException("Token is required", nameof(model.Token));
+			if (string.IsNullOrWhiteSpace(model.Otp))
+				throw new ArgumentException("OTP is required", nameof(model.Otp));
 
 			if (string.IsNullOrWhiteSpace(model.NewPassword))
 				throw new ArgumentException("NewPassword is required", nameof(model.NewPassword));
 
 			if (model.NewPassword != model.ConfirmPassword)
-				throw new Exception("Passwords do not match");
+				throw new Exception("كلمتا المرور غير متطابقتين");
 
 			var user = await _userManager.FindByEmailAsync(model.Email);
 			if (user == null)
-				throw new Exception("User not found");
+				throw new Exception("البريد الإلكتروني أو رمز التحقق غير صحيح");
 
-			var result = await _userManager.ResetPasswordAsync(user, model.Token, model.NewPassword);
+			if (user.OtpExpiresAt == null || user.OtpExpiresAt < DateTime.UtcNow)
+				throw new Exception("انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.");
+
+			if (user.PasswordResetOtpHash == null || !CryptographicOperations.FixedTimeEquals(
+					Encoding.UTF8.GetBytes(user.PasswordResetOtpHash),
+					Encoding.UTF8.GetBytes(HashOtp(model.Otp))))
+				throw new Exception("البريد الإلكتروني أو رمز التحقق غير صحيح");
+
+			// Reset password using Identity token
+			var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+			var result = await _userManager.ResetPasswordAsync(user, resetToken, model.NewPassword);
 			if (!result.Succeeded)
 			{
 				var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-				throw new Exception($"Password reset failed: {errors}");
+				throw new Exception($"فشل إعادة تعيين كلمة المرور: {errors}");
 			}
 
-			// Update security stamp to invalidate old tokens
+			// Invalidate OTP after successful use
+			user.PasswordResetOtpHash = null;
+			user.OtpExpiresAt = null;
+			await _userManager.UpdateAsync(user);
+
+			// Invalidate all existing sessions
 			await _userManager.UpdateSecurityStampAsync(user);
 
 			return true;
+		}
+
+		#endregion
+
+		#region OTP Helpers
+
+		/// <summary>
+		/// Generates a cryptographically secure 6-digit OTP using RandomNumberGenerator.
+		/// Avoids modulo bias by using rejection sampling.
+		/// </summary>
+		private static string GenerateSecureOtp()
+		{
+			// Use rejection sampling to eliminate modulo bias
+			// Max valid value: 999999; values >= 4000000000 are rejected (< 7% chance)
+			const uint maxValid = uint.MaxValue - (uint.MaxValue % 1_000_000);
+			uint number;
+			Span<byte> buffer = stackalloc byte[4];
+			do
+			{
+				RandomNumberGenerator.Fill(buffer);
+				number = BitConverter.ToUInt32(buffer);
+			} while (number >= maxValid);
+
+			return (number % 1_000_000).ToString("D6");
+		}
+
+		/// <summary>
+		/// Hashes the OTP using SHA256 before storage.
+		/// Uses constant-time comparison via CryptographicOperations.FixedTimeEquals at verification.
+		/// </summary>
+		private static string HashOtp(string otp)
+		{
+			var hash = SHA256.HashData(Encoding.UTF8.GetBytes(otp));
+			return Convert.ToHexString(hash).ToLowerInvariant();
 		}
 
 		#endregion

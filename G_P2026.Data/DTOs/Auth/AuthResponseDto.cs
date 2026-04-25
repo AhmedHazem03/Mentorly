@@ -16,5 +16,10 @@ namespace G_P2026.Data.DTOs.Auth
 		public List<string>? Skills { get; set; }
 		public bool? IsActive { get; set; }
 		public int? Paid { get; set; }
+		public string? ProfileImageUrl { get; set; }
+
+		// Refresh Token
+		public string? RefreshToken { get; set; }
+		public DateTime RefreshTokenExpiration { get; set; }
 	}
 }

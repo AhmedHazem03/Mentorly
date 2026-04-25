@@ -8,5 +8,6 @@ namespace G_P2026.Services.Interfaces
 		string GenerateRefreshToken();
 		ClaimsPrincipal GetPrincipalFromExpiredToken(string token);
 		int GetAccessTokenExpirationMinutes();
+		int GetRefreshTokenExpirationMinutes();
 	}
 }

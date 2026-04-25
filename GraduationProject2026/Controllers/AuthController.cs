@@ -65,47 +65,60 @@ namespace G_P2026.API.Controllers
 		}
 
 		/// <summary>
-		/// Confirms user email using the token sent to their email
+		/// Confirms user email using the 6-digit OTP sent to their email
 		/// </summary>
-		[HttpGet(Router.Auth.ConfirmEmail)]
-		public async Task<IActionResult> ConfirmEmail([FromQuery] ConfirmEmailModel model)
+		[HttpPost(Router.Auth.ConfirmEmail)]
+		public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailModel model)
 		{
 			var response = await _mediator.Send(model);
 			return NewResult(response);
 		}
 
 		/// <summary>
-		/// Resends email confirmation token to the user's email
+		/// Resends a new OTP to the user's email for confirmation
 		/// </summary>
 		[HttpPost(Router.Auth.ResendConfirmEmail)]
 		public async Task<IActionResult> ResendConfirmEmail([FromBody] ResendConfirmEmailModel model)
 		{
-			var baseUrl = $"{Request.Scheme}://{Request.Host}";
-			model.BaseUrl = baseUrl;
-
 			var response = await _mediator.Send(model);
 			return NewResult(response);
 		}
 
 		/// <summary>
-		/// Sends password reset email to the user
+		/// Sends a 6-digit OTP to the user's email for password reset
 		/// </summary>
 		[HttpPost(Router.Auth.ForgotPassword)]
 		public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
 		{
-			// Get base URL for constructing reset link
-			var baseUrl = $"{Request.Scheme}://{Request.Host}";
-			model.BaseUrl = baseUrl;
-
 			var response = await _mediator.Send(model);
 			return NewResult(response);
 		}
 
 		/// <summary>
-		/// Resets user password using the reset token
+		/// Verifies the OTP code (for multi-step UI validation)
+		/// </summary>
+		[HttpPost(Router.Auth.VerifyOtp)]
+		public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpModel model)
+		{
+			var response = await _mediator.Send(model);
+			return NewResult(response);
+		}
+
+		/// <summary>
+		/// Resets user password using the OTP code sent to their email
 		/// </summary>
 		[HttpPost(Router.Auth.ResetPassword)]
 		public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
+		{
+			var response = await _mediator.Send(model);
+			return NewResult(response);
+		}
+
+		/// <summary>
+		/// Issues a new access token using a valid refresh token
+		/// </summary>
+		[HttpPost(Router.Auth.RefreshToken)]
+		public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenModel model)
 		{
 			var response = await _mediator.Send(model);
 			return NewResult(response);

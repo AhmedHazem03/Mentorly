@@ -36,5 +36,6 @@ namespace G_P2026.Data.DTOs.Auth
 
 		[Required(ErrorMessage = "Role is required")]
 		public string? Role { get; set; }
+		public IFormFile? ProfileImage { get; set; }
 	}
 }

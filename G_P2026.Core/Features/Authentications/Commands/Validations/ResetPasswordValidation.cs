@@ -15,8 +15,10 @@ namespace G_P2026.Core.Features.Authentications.Commands.Validations
                 .EmailAddress().WithMessage("Invalid email format")
                 .MaximumLength(256).WithMessage("Email cannot exceed 256 characters");
 
-            RuleFor(x => x.Token)
-                .NotEmpty().WithMessage("Reset token is required");
+            RuleFor(x => x.Otp)
+                .NotEmpty().WithMessage("OTP code is required")
+                .Length(6).WithMessage("OTP must be exactly 6 digits")
+                .Matches(@"^\d{6}$").WithMessage("OTP must contain only digits");
 
             RuleFor(x => x.NewPassword)
                 .NotEmpty().WithMessage("New password is required")

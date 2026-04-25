@@ -15,9 +15,10 @@ namespace G_P2026.Core.Features.Users.Command.Models
 		public string? Bio { get; set; }
 		public string? Status { get; set; }
 		public string? University { get; set; }
-		public string? Skills { get; set; }
+		public List<string>? Skills { get; set; }
 		public bool? IsActive { get; set; }
 		public int? Paid { get; set; }
 		public IFormFile? CvFile { get; set; }
+		public IFormFile? ProfileImage { get; set; }
 	}
 }
